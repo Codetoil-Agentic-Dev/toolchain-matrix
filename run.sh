@@ -15,7 +15,7 @@ REPO95=${REPO95:-$HOME/Win95-Dev/95dev}          # repository under test (its wo
 MINGW=${MINGW:-"14.0.0 13.0.0 12.0.0 11.0.1 10.0.0 9.0.0 8.0.3 7.0.0 6.0.1"}
 MINGW_URL=https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release
 BINUTILS=${BINUTILS:-2.47}
-KEEP_SUITES=${KEEP_SUITES:-0}                    # 1 = keep each pair's compiler suite
+KEEP_SUITES=${KEEP_SUITES:-1}                    # 1 = keep each pair's compiler suite
 T=i686-w64-mingw32
 declare -A VER=([5]=5.5.0 [6]=6.5.0 [7]=7.5.0 [8]=8.5.0 [9]=9.5.0 [10]=10.5.0
  [11]=11.5.0 [12]=12.5.0 [13]=13.4.0 [14]=14.4.0 [15]=15.3.0 [16]=16.2.0)

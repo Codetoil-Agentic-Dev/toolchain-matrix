@@ -17,24 +17,30 @@ Run it as your own user. It asks for your `sudo` password once, and keeps the ti
 |---------------|---------------------|---------|
 | `MX`          | `~/mx`              | Work directory: downloads, logs, built programs |
 | `REPO95`      | `~/Win95-Dev/95dev` | Repository under test, including uncommitted changes |
-| `MINGW`       | all 14 series       | mingw-w64 releases to test |
+| `MINGW`       | 6.0.1 to 14.0.0     | mingw-w64 releases to test (latest of each series) |
 | `BINUTILS`    | `2.47`              | binutils release for every pair |
-| `KEEP_SUITES` | `0`                 | `1` keeps each pair's compiler suite in `$MX/suite/` |
+| `KEEP_SUITES` | `1`                 | `1` keeps each pair's compiler suite, with its build tree, in `$MX/suite/`; `0` deletes it |
 
-By default the pairs are the latest release of every mingw-w64 series (1.0.10 to 14.0.0) against
-GCC 4.4 to 16: 14 x 18 = 252 pairs. A pair that builds takes a full toolchain build, so expect
-the whole run to take days. It can be interrupted and rerun.
+By default the pairs are the latest release of every mingw-w64 series from 6.0.1 to 14.0.0
+against GCC 5 to 16: 9 x 12 = 108 pairs. A pair that builds takes a full toolchain build, plus
+GCC's compiler again inside `build-sysroot.sh`, so expect the whole run to take about a day. It
+can be interrupted and rerun.
+
+With `KEEP_SUITES=1` (the default) nothing of a pair's suite is deleted, including GCC's build
+tree in `$MX/suite/<pair>/obj`. That is several GB per pair, so a full run needs a few hundred GB
+free under `$MX`. Use `KEEP_SUITES=0` or put `MX` on a disk with room.
 
 **Nothing from the distribution's `i686-w64-mingw32` toolchain is used.** For each pair the
-harness builds binutils (one version, `BINUTILS`, default 2.47), a C-only GCC (win32 threads,
-DWARF-2) and that mingw-w64 release's headers and CRT, all from source. It then runs in a private
-mount namespace in which this suite is mounted at `/usr/i686-w64-mingw32` (where `95dev`'s
-toolchain file expects it) and the distribution's GCC, binutils, headers and libraries are hidden.
-The host itself is not changed. mingw-w64 comes from the release tarballs on SourceForge (see
-<https://www.mingw-w64.org/source/>), checked against the checksums in `mingw-w64.sha256`. Those
-were recorded from downloads on 2026-12-16; releases from 4.0.6 on also matched the signature of
-key `CAF5641F74F7DFBA88AE205693BDB53CD4EBC740`, while 1.x to 3.x are not signed. GNU sources are
-checked against the GNU keyring. The unreleased mingw-w64 `master` is not tested.
+harness builds binutils (one version, `BINUTILS`, default 2.47), a C and C++ GCC (win32 threads,
+DWARF-2; the compilers and libgcc, no libstdc++) and that mingw-w64 release's headers and CRT, all
+from source. It then runs in a private mount namespace in which this suite is mounted at
+`/usr/i686-w64-mingw32` (where `95dev`'s toolchain file expects it) and the distribution's GCC,
+binutils, headers and libraries are hidden. The host itself is not changed. mingw-w64 comes from
+the release tarballs on SourceForge (see <https://www.mingw-w64.org/source/>), checked against the
+checksums in `mingw-w64.sha256`. Those were recorded from downloads on 2026-12-16; releases from
+4.0.6 on also matched the signature of key `CAF5641F74F7DFBA88AE205693BDB53CD4EBC740`, while 1.x
+to 3.x are not signed. GNU sources are checked against the GNU keyring. The unreleased mingw-w64
+`master` is not tested.
 
 GCC releases older than the host's compiler are built through `gcc`/`g++` wrappers that select
 an older language standard.
@@ -43,23 +49,27 @@ an older language standard.
 
 `$MX/logs/results.tsv` has one line per pair: GCC, mingw-w64, time, **compatible**, result.
 
-- **Compatible** means that binutils, this GCC and this mingw-w64 release build a working
-  toolchain from source. `no (headers|gcc|crt|libgcc)` names the step that failed. Which GCC
-  versions suit a mingw-w64 release is decided by this test, separately for each release.
+- **Compatible** means that binutils, this GCC (C and C++ front ends) and this mingw-w64 release
+  build a working toolchain from source. `no (headers|gcc|crt|libgcc)` names the step that failed.
+  Which GCC versions suit a mingw-w64 release is decided by this test, separately for each
+  release.
 - **Result** is how `build-sysroot.sh` and the three projects did. Incompatible pairs are
   `not tested`.
 
 `$MX/logs/summary.txt` lists, for each mingw-w64 release, its compatible GCC versions and those
 with which the script passes. Logs are in `$MX/logs/gcc<M>-<version>/`, programs in `$MX/exe/`.
-Build trees are deleted after each pair. A rerun skips pairs already in `results.tsv`; delete
-their lines to repeat them.
+The mingw-w64 build trees are deleted after each pair; the suites are kept unless
+`KEEP_SUITES=0`. A rerun skips pairs already in `results.tsv`; delete their lines to repeat
+them.
 
 ## Limits
 
-- No pair has yet completed with this harness, and the old-release handling has never run.
-- GCC before 4.4 is not included.
-- `build-sysroot.sh` uses a `configure` option (`--with-default-msvcrt`) that mingw-w64 has only
-  from 6.0 on, so it is expected to fail with older releases.
+- GCC before 5 is not included.
+- mingw-w64 before 6.0 is not included: `build-sysroot.sh` uses a `configure` option
+  (`--with-default-msvcrt`) that mingw-w64 has only from 6.0 on.
+- C++ is built only so that `95dev`'s toolchain file, which queries `i686-w64-mingw32-g++`
+  whenever one is on the path, finds a working one. A GCC whose C++ front end does not build
+  with the host compiler is therefore reported as incompatible, even if its C compiler builds.
 - One point release per GCC major (see `VER` in `run.sh`).
 - The native compiler that builds the suites, and CMake and Ninja, are the host's.
 - "Incompatible" describes this build recipe and these point releases. A failure can also be the
