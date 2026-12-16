@@ -19,16 +19,16 @@ Run it as your own user. It asks for your `sudo` password once, and keeps the ti
 | `REPO95`      | `~/Win95-Dev/95dev` | Repository under test, including uncommitted changes |
 | `MINGW`       | 6.0.1 to 14.0.0     | mingw-w64 releases to test (latest of each series) |
 | `BINUTILS`    | `2.47`              | binutils release for every pair |
-| `KEEP_SUITES` | `1`                 | `1` keeps each pair's compiler suite, with its build tree, in `$MX/suite/`; `0` deletes it |
+| `KEEP_SUITES` | `0`                 | `1` keeps each pair's compiler suite, with its build tree, in `$MX/suite/` |
 
 By default the pairs are the latest release of every mingw-w64 series from 6.0.1 to 14.0.0
 against GCC 5 to 16: 9 x 12 = 108 pairs. A pair that builds takes a full toolchain build, plus
 GCC's compiler again inside `build-sysroot.sh`, so expect the whole run to take about a day. It
 can be interrupted and rerun.
 
-With `KEEP_SUITES=1` (the default) nothing of a pair's suite is deleted, including GCC's build
-tree in `$MX/suite/<pair>/obj`. That is several GB per pair, so a full run needs a few hundred GB
-free under `$MX`. Use `KEEP_SUITES=0` or put `MX` on a disk with room.
+With `KEEP_SUITES=1` nothing of a pair's suite is deleted, including GCC's build tree in
+`$MX/suite/<pair>/obj`. That is several GB per pair, so a full run then needs a few hundred GB
+free under `$MX`.
 
 **Nothing from the distribution's `i686-w64-mingw32` toolchain is used.** For each pair the
 harness builds binutils (one version, `BINUTILS`, default 2.47), a C and C++ GCC (win32 threads,
@@ -58,9 +58,9 @@ an older language standard.
 
 `$MX/logs/summary.txt` lists, for each mingw-w64 release, its compatible GCC versions and those
 with which the script passes. Logs are in `$MX/logs/gcc<M>-<version>/`, programs in `$MX/exe/`.
-The mingw-w64 build trees are deleted after each pair; the suites are kept unless
-`KEEP_SUITES=0`. A rerun skips pairs already in `results.tsv`; delete their lines to repeat
-them.
+Each pair's suite, with GCC's build tree, is deleted after the pair unless `KEEP_SUITES=1`; the
+mingw-w64 build tree always is. A rerun skips pairs already in `results.tsv`; delete their lines
+to repeat them.
 
 ## Limits
 
