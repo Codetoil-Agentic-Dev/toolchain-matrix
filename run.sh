@@ -12,15 +12,14 @@ HERE=$(dirname "$SELF")
 MX=${MX:-$HOME/mx}                               # work directory (large, disposable)
 REPO95=${REPO95:-$HOME/Win95-Dev/95dev}          # repository under test (its working tree)
 # Latest release of every mingw-w64 series; checksums are pinned in mingw-w64.sha256.
-MINGW=${MINGW:-"14.0.0 13.0.0 12.0.0 11.0.1 10.0.0 9.0.0 8.0.3 7.0.0 6.0.1 5.0.5 4.0.6 3.3.0 2.0.10 1.0.10"}
+MINGW=${MINGW:-"14.0.0 13.0.0 12.0.0 11.0.1 10.0.0 9.0.0 8.0.3 7.0.0 6.0.1"}
 MINGW_URL=https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release
 BINUTILS=${BINUTILS:-2.47}
-KEEP_SUITES=${KEEP_SUITES:-0}                    # 1 = keep each pair's compiler suite
+KEEP_SUITES=${KEEP_SUITES:-1}                    # 1 = keep each pair's compiler suite
 T=i686-w64-mingw32
-declare -A VER=([4.4]=4.4.7 [4.5]=4.5.4 [4.6]=4.6.4 [4.7]=4.7.4 [4.8]=4.8.5 [4.9]=4.9.4
-  [5]=5.5.0 [6]=6.5.0 [7]=7.5.0 [8]=8.5.0 [9]=9.5.0 [10]=10.5.0 [11]=11.5.0 [12]=12.5.0
-  [13]=13.4.0 [14]=14.4.0 [15]=15.3.0 [16]=16.2.0)
-ALL_GCC="16 15 14 13 12 11 10 9 8 7 6 5 4.9 4.8 4.7 4.6 4.5 4.4"
+declare -A VER=([5]=5.5.0 [6]=6.5.0 [7]=7.5.0 [8]=8.5.0 [9]=9.5.0 [10]=10.5.0
+ [11]=11.5.0 [12]=12.5.0 [13]=13.4.0 [14]=14.4.0 [15]=15.3.0 [16]=16.2.0)
+ALL_GCC="16 15 14 13 12 11 10 9 8 7 6 5"
 say(){ echo "$(date +%T) $*" | tee -a $MX/logs/progress; }
 
 # ---- root, in a new mount namespace: swap the suite in, then drop back to the user ----------
@@ -41,7 +40,7 @@ build_suite(){ # $1 = suite dir, $2 = GCC source, $3 = mingw-w64 source
   mkdir -p $p/bin $o/{headers,gcc,crt} && ln -s /usr/$T $p/$T && ln -s $B/$T-* $p/bin/ || return 1
   export PATH=$p/bin:$PATH
   stage headers; cd $o/headers && $3/mingw-w64-headers/configure --host=$T --prefix=/usr/$T && make install || return 1
-  stage gcc; cd $o/gcc && $2/configure --target=$T --prefix=$p --with-headers --enable-languages=c \
+  stage gcc; cd $o/gcc && $2/configure --target=$T --prefix=$p --with-headers --enable-languages=c,c++ \
       --enable-threads=win32 --disable-sjlj-exceptions --with-dwarf2 --disable-multilib --enable-shared \
       --enable-version-specific-runtime-libs --disable-bootstrap --disable-nls --disable-libgomp \
       --with-as=$B/$T-as --with-ld=$B/$T-ld &&
@@ -49,7 +48,6 @@ build_suite(){ # $1 = suite dir, $2 = GCC source, $3 = mingw-w64 source
   stage crt; cd $o/crt && $3/mingw-w64-crt/configure --host=$T --prefix=/usr/$T --enable-lib32 --disable-lib64 &&
     make -j$j && make install || return 1
   stage libgcc; cd $o/gcc && make -j$j all-target-libgcc && make install-target-libgcc || return 1
-  rm -rf $o
 }
 
 # GCC releases older than the native compiler need an older language standard to compile. Put
