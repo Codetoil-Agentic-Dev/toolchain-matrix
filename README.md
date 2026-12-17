@@ -79,22 +79,26 @@ to repeat them.
 
 ## Running the programs on Windows 95
 
-`run.sh` only builds the programs. `run-tests/TESTEXE.BAT` runs every `.exe` in a folder on a
-Windows 95 machine and logs each one's output and result to a floppy:
+`run.sh` only builds the programs. `run-tests/TESTEXE.BAT` runs every `.exe` in a folder and in all
+folders below it on a Windows 95 machine, and logs each one's output and result to a floppy. Copy
+`$MX/exe` to the machine and run:
 
 ```
-A:\TESTEXE C:\TESTS
+A:\TESTEXE C:\EXE
 ```
 
-The log is `A:\TESTLOG.TXT`, appended to on each run. To put the script on a floppy image:
+The log is `A:\TESTLOG.TXT`, appended to on each run, with a heading for every folder. The floppy
+needs both the batch file and `TESTDIRS.EXE`, which lists the folders (`COMMAND.COM` cannot):
 
 ```sh
-mkfs.fat -C testexe.img 1440 && mcopy -i testexe.img run-tests/TESTEXE.BAT ::
+mkfs.fat -C testexe.img 1440 && mcopy -i testexe.img run-tests/TESTEXE.BAT run-tests/TESTDIRS.EXE ::
 ```
 
-- `PASS` means exit code 0. The programs from one pair share their names with every other pair's,
-  so give each pair its own folder and run the script once per folder. Subfolders are not searched.
-- Use a folder without spaces in its path, on a writable drive: each program's output is first
-  written next to it.
+`run-tests/build.sh` rebuilds `TESTDIRS.EXE` from `testdirs.c`.
+
+- `PASS` means exit code 0.
+- Programs are shown under 8.3 paths, such as `GCC16-~1.0`; each folder's heading has its long name.
+- The folder you name must have no spaces in its path, and must be on a writable drive: each
+  program's output is first written next to it.
 - The script waits while an "illegal operation" box is open, but carries on past a "DLL not
   found" box.

@@ -1,20 +1,33 @@
 @echo off
-rem Run every .exe in a folder and log each one's output and result to a floppy.
+rem Run every .exe in a folder and in all folders below it, and log each one's output and
+rem result to a floppy. TESTDIRS.EXE must be on the floppy too.
 rem     A:\TESTEXE C:\TESTS          log goes to A:\TESTLOG.TXT (appended to)
-rem Use a folder path without spaces. Close any "illegal operation" box to go on.
+rem Give the folder without spaces in its path; folders below it may have them.
+rem Close any "illegal operation" box to go on.
 if "%1"=="_run" goto run
+if "%1"=="_dir" goto dir
 if "%1"=="" goto usage
+if not exist A:\TESTDIRS.EXE goto nohelp
 set TLOG=A:\TESTLOG.TXT
 echo. >> %TLOG%
 if not exist %TLOG% goto nolog
 echo ======== %1 >> %TLOG%
 ver >> %TLOG%
-if not exist %1\*.exe goto none
+A:\TESTDIRS.EXE %1 %0 > C:\TDIRS.BAT
+find "_dir" C:\TDIRS.BAT > nul
+if errorlevel 1 goto none
 rem One blank line, for programs that wait for Enter before they exit.
 if not exist C:\TENTER.TMP echo. > C:\TENTER.TMP
-for %%f in (%1\*.exe) do call %0 _run %%f
+call C:\TDIRS.BAT
+del C:\TDIRS.BAT
 echo ======== done: %1 >> %TLOG%
 echo Done. The log is %TLOG%
+goto end
+
+:dir
+echo. >> %TLOG%
+echo ======== folder %3 %4 %5 %6 >> %TLOG%
+for %%f in (%2\*.exe) do call %0 _run %%f
 goto end
 
 :run
@@ -33,7 +46,8 @@ if errorlevel 1 set TRES=FAIL (exit code 1)
 if errorlevel 2 set TRES=FAIL (exit code 2 or more)
 type %2.out >> %TLOG%
 echo RESULT %2: %TRES% >> %TLOG%
-del %2.out
+rem A locked file stays behind; hide the "Access denied" message.
+del %2.out > nul
 goto end
 
 :locked
@@ -47,6 +61,10 @@ goto end
 
 :nolog
 echo Cannot write %TLOG%. Is a formatted, writable floppy in drive A:?
+goto end
+
+:nohelp
+echo A:\TESTDIRS.EXE is missing.
 goto end
 
 :usage
