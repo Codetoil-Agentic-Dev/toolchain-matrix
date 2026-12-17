@@ -97,7 +97,18 @@ if [ "${1:-}" = --pair ]; then   # $2 = gcc major, $3 = mingw-w64 ref
             /[ \t](cmov|fcmov|fcomi|fucomi|sysenter|rdpmc|nopw|nopl|emms|ldmxcsr|stmxcsr|fxsave|fxrstor)|%[xy]?mm[0-9]/ {print "  " fn " " $0}' | head -40
         done > $L/flagged.txt
       else                                              # it stopped earlier: last step and first error
-        why="$(grep -E '^build-sysroot:|^== ' $L/sysroot.log | tail -1) $(grep -hm1 -E ' error:|undefined reference|\*\*\* ' $L/*.log 2>/dev/null | head -1 | cut -c1-200)"
+        # The first error in the failed step's own logs. Not config.log: configure's feature tests
+        # fail on purpose (e.g. "unrecognized command-line option '-Wpragma-pack'").
+        step=$(grep -E '^build-sysroot:|^== ' $L/sysroot.log | tail -1)
+        case $step in
+          *headers*)     logs="headers-configure.log headers-make.log" ;;
+          *crt*)         logs="crt-configure.log crt-make.log crt-install.log" ;;
+          *GCC*)         logs="gcc-configure.log gcc-make-gcc.log gcc-make-libs.log" ;;
+          *winpthreads*) logs="winpthreads-configure.log winpthreads-make.log winpthreads-install.log" ;;
+          *)             logs= ;;                   # steps that compile directly log to sysroot.log
+        esac
+        err=$(cd $L && grep -hm1 -E ' error:|undefined reference|\*\*\* ' $logs sysroot.log 2>/dev/null | head -1 | cut -c1-200)
+        why="$step $err"
       fi
       res="sysroot FAIL: $(tr -s ' \t\n' ' ' <<<"$why")"
     fi
