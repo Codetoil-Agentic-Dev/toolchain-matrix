@@ -97,8 +97,11 @@ mkfs.fat -C testexe.img 1440 && mcopy -i testexe.img run-tests/TESTEXE.BAT run-t
 `run-tests/build.sh` rebuilds `TESTDIRS.EXE` from `testdirs.c`.
 
 - `PASS` means exit code 0.
+- The programs can be on a CD (`A:\TESTEXE D:\`). Run it from a writable folder, such as `A:\`:
+  working files, including each program's output (`TTnnnnn.OUT`), go in the current directory.
+  A DirectX program's output file stays locked until Windows restarts, so restart before removing
+  the floppy.
 - Programs are shown under 8.3 paths, such as `GCC16-~1.0`; each folder's heading has its long name.
-- The folder you name must have no spaces in its path, and must be on a writable drive: each
-  program's output is first written next to it.
+- The folder you name must have no spaces in its path.
 - The script waits while an "illegal operation" box is open, but carries on past a "DLL not
   found" box.
