@@ -80,8 +80,15 @@ if [ "${1:-}" = --pair ]; then   # $2 = gcc major, $3 = mingw-w64 ref
     mkdir $W/95dev && tar -C $REPO95 --exclude=./.git --exclude=./toolchain/sysroot --exclude='cmake-build-*' -cf - . \
       | tar -C $W/95dev -xf - || { say "$id: copy of $REPO95 failed"; exit 1; }
     if ! $W/95dev/toolchain/build-sysroot.sh $S $MX/src/gcc-$v > $L/sysroot.log 2>&1; then
-      res="sysroot FAIL: $(grep -E '^build-sysroot:|^== |NO CODE|NOT crtdll|^WARNING' $L/sysroot.log | tail -2 | tr '\n' ' ')"
       find $S/build-$(hostname) -name '*.log' -size +0 -exec sh -c 'tail -n 60 "$1" > "$2/$(basename $(dirname "$1"))-$(basename "$1")"' _ {} $L \;
+      if grep -q '== 3/3 verify' $L/sysroot.log; then   # the check ran: name what it flagged
+        why=$(sed -n '/^== 3\/3 verify/,$p' $L/sysroot.log | awk '
+          /^   [^ ]/ {lib=$1; if ($0 ~ /NO CODE|NOT crtdll/) printf "%s ", $0; next}
+          /^      [^ ]/ {printf "%s:%s ", lib, $1}' | cut -c1-400)
+      else                                              # it stopped earlier: last step and first error
+        why="$(grep -E '^build-sysroot:|^== ' $L/sysroot.log | tail -1) $(grep -hm1 -E ' error:|undefined reference|\*\*\* ' $L/*.log 2>/dev/null | head -1 | cut -c1-200)"
+      fi
+      res="sysroot FAIL: $(tr -s ' \t\n' ' ' <<<"$why")"
     fi
     if grep -q '== 3/3 verify' $L/sysroot.log; then   # verify ran: build the projects even if it complained
       for proj in test template directx-test; do
