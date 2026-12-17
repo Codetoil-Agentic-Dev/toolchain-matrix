@@ -85,6 +85,17 @@ if [ "${1:-}" = --pair ]; then   # $2 = gcc major, $3 = mingw-w64 ref
         why=$(sed -n '/^== 3\/3 verify/,$p' $L/sysroot.log | awk '
           /^   [^ ]/ {lib=$1; if ($0 ~ /NO CODE|NOT crtdll/) printf "%s ", $0; next}
           /^      [^ ]/ {printf "%s:%s ", lib, $1}' | cut -c1-400)
+        # Keep the flagged members and their offending instructions, by function: the sysroot
+        # is deleted with the pair. Members go to $L/flagged/ (small).
+        lib=$W/95dev/toolchain/sysroot/$(hostname)/lib
+        mkdir -p $L/flagged
+        for x in $why; do
+          case $x in *.a:*.o) ;; *) continue ;; esac
+          echo "== $x"
+          ( cd $L/flagged && $T-ar x $lib/${x%%:*} ${x#*:} && $T-objdump -d --no-show-raw-insn ${x#*:} ) 2>&1 | awk '
+            /^[0-9a-f]+ <.*>:$/ {fn=$2; next}
+            /[ \t](cmov|fcmov|fcomi|fucomi|sysenter|rdpmc|nopw|nopl|emms|ldmxcsr|stmxcsr|fxsave|fxrstor)|%[xy]?mm[0-9]/ {print "  " fn " " $0}' | head -40
+        done > $L/flagged.txt
       else                                              # it stopped earlier: last step and first error
         why="$(grep -E '^build-sysroot:|^== ' $L/sysroot.log | tail -1) $(grep -hm1 -E ' error:|undefined reference|\*\*\* ' $L/*.log 2>/dev/null | head -1 | cut -c1-200)"
       fi
