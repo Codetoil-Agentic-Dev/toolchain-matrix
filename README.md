@@ -76,3 +76,25 @@ to repeat them.
   harness's or the native compiler's; check `suite.log`.
 - A pass means the sysroot built, passed its checks and the projects linked and passed
   `check-p5`. The programs are not run; copy them from `$MX/exe/` to a Windows 95 machine.
+
+## Running the programs on Windows 95
+
+`run.sh` only builds the programs. `run-tests/TESTEXE.BAT` runs every `.exe` in a folder on a
+Windows 95 machine and logs each one's output and result to a floppy:
+
+```
+A:\TESTEXE C:\TESTS
+```
+
+The log is `A:\TESTLOG.TXT`, appended to on each run. To put the script on a floppy image:
+
+```sh
+mkfs.fat -C testexe.img 1440 && mcopy -i testexe.img run-tests/TESTEXE.BAT ::
+```
+
+- `PASS` means exit code 0. The programs from one pair share their names with every other pair's,
+  so give each pair its own folder and run the script once per folder. Subfolders are not searched.
+- Use a folder without spaces in its path, on a writable drive: each program's output is first
+  written next to it.
+- The script waits while an "illegal operation" box is open, but carries on past a "DLL not
+  found" box.
